@@ -1,0 +1,16 @@
+{
+  "name": "CultureLens AI",
+  "short_name": "CultureLens",
+  "description": "Explore and understand cultures around the world through the power of AI.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "any",
+      "type": "image/x-icon"
+    }
+  ]
+}

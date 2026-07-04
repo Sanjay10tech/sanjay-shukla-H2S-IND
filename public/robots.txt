@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /auth/callback
+Disallow: /dashboard
+
+Sitemap: https://culturelens-ai.vercel.app/sitemap.xml
