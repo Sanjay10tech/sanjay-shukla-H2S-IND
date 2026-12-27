@@ -1,7 +1,7 @@
 /**
  * CultureLens AI — Gemini Service (Production-Ready)
  *
- * Uses @google/genai SDK with gemini-2.5-flash model.
+ * Uses @google/genai SDK with a configurable server-side model.
  * Server-only: GEMINI_API_KEY is never exposed to the frontend.
  *
  * Features:
@@ -33,25 +33,25 @@ export interface GenerateOptions {
   prompt: string;
   maxRetries?: number;
   timeoutMs?: number;
+  /** Retained for existing callers. New Gemini models use default sampling. */
   temperature?: number;
   maxTokens?: number;
 }
 
 // --- Constants ---
 
-const MODEL = 'gemini-2.5-flash';
+const MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
 const DEFAULT_MAX_RETRIES = 3;
 const DEFAULT_TIMEOUT_MS = 60000; // 60 seconds
-const DEFAULT_TEMPERATURE = 0.7;
 const DEFAULT_MAX_TOKENS = 8192;
 const MAX_PROMPT_LENGTH = 10000;
 
 // --- Service ---
 
 function getClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
 
-  if (!apiKey || apiKey === 'your_gemini_api_key_here') {
+  if (!apiKey || /^your_gemini_api_key(_here)?$/i.test(apiKey)) {
     throw new Error(
       'GEMINI_API_KEY is not configured. Add it to your .env.local file. ' +
       'Get one from https://aistudio.google.com/apikey'
@@ -108,25 +108,44 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-/**
- * Determines if an error is retryable (network issues, rate limits, server errors).
- */
-function isRetryableError(error: unknown): boolean {
-  if (error instanceof Error) {
-    const msg = error.message.toLowerCase();
-    return (
-      msg.includes('rate limit') ||
-      msg.includes('quota') ||
-      msg.includes('timeout') ||
-      msg.includes('503') ||
-      msg.includes('429') ||
-      msg.includes('500') ||
-      msg.includes('network') ||
-      msg.includes('econnreset') ||
-      msg.includes('fetch failed')
-    );
+// Never pass provider messages, request URLs or credentials to the UI or logs.
+function failure(error: unknown) {
+  const info = error as { status?: number; message?: string; cause?: { code?: string } } | null;
+  const status = Number(info?.status) || 0;
+  const msg = String(info?.message ?? '').toLowerCase();
+  const cause = String(info?.cause?.code ?? '').toLowerCase();
+  const issue = (message: string, retry = false) => ({ message, retry, status });
+  if (msg.includes('gemini_api_key is not configured')) {
+    return issue('Gemini is not configured. Set GEMINI_API_KEY on the server and restart it.');
   }
-  return false;
+  if (status === 429 || /quota|resource_exhausted|rate limit/.test(msg)) {
+    return issue('Gemini quota or rate limit reached. Check usage in Google AI Studio.');
+  }
+  if (status === 401 || /api[ _-]?key|unauthenticated/.test(msg)) {
+    return issue('Gemini rejected the API key. Check GEMINI_API_KEY and restart the server.');
+  }
+  if (status === 403 || /permission_denied|access denied/.test(msg)) {
+    return issue('Gemini access denied. Check project permissions and model access.');
+  }
+  if (status === 404 || /not_found|model.*not found/.test(msg)) {
+    return issue('Gemini model unavailable. Check GEMINI_MODEL in the server settings.');
+  }
+  if (/timed out|timeout|deadline_exceeded/.test(msg) || status === 504) {
+    return issue('Gemini took too long to respond. Please try again.');
+  }
+  if (/fetch failed|network|econnreset|enotfound|etimedout/.test(msg + ' ' + cause)) {
+    return issue('Server cannot reach Gemini. Check network connectivity.', true);
+  }
+  if (status >= 500 || /unavailable|service overloaded/.test(msg)) {
+    return issue('Gemini is temporarily unavailable. Please try again.', true);
+  }
+  if (status === 400 || /invalid_argument/.test(msg)) {
+    return issue('Gemini rejected the request. Check the model settings and input.');
+  }
+  if (msg.includes('empty response')) {
+    return issue('Gemini returned no text. Please rephrase your query.');
+  }
+  return issue('Gemini request failed. Check the server configuration and try again.');
 }
 
 /**
@@ -137,7 +156,6 @@ export async function generateContent(options: GenerateOptions): Promise<GeminiR
     prompt,
     maxRetries = DEFAULT_MAX_RETRIES,
     timeoutMs = DEFAULT_TIMEOUT_MS,
-    temperature = DEFAULT_TEMPERATURE,
     maxTokens = DEFAULT_MAX_TOKENS,
   } = options;
 
@@ -164,7 +182,6 @@ export async function generateContent(options: GenerateOptions): Promise<GeminiR
           model: MODEL,
           contents: prompt,
           config: {
-            temperature,
             maxOutputTokens: maxTokens,
           },
         }),
@@ -188,51 +205,26 @@ export async function generateContent(options: GenerateOptions): Promise<GeminiR
         },
       };
     } catch (error) {
-      const isRetryable = isRetryableError(error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-
-      // If retryable and we have retries left, backoff and retry
-      if (isRetryable && retries < maxRetries) {
+      const problem = failure(error);
+      if (problem.retry && retries < maxRetries) {
         retries++;
-        const backoff = Math.min(1000 * Math.pow(2, retries), 10000); // Max 10s
-        console.warn(`[Gemini] Retry ${retries}/${maxRetries} after ${backoff}ms: ${errorMessage}`);
-        await sleep(backoff);
+        await sleep(Math.min(1000 * 2 ** (retries - 1), 4000));
         continue;
       }
-
-      // Final failure
-      console.error(`[Gemini Service Error]:`, errorMessage);
-
+      console.error('[Gemini]', problem.status, problem.message);
       return {
         success: false,
         data: null,
-        error: sanitizeErrorMessage(errorMessage),
-        meta: {
-          model: MODEL,
-          retries,
-          durationMs: Date.now() - startTime,
-        },
+        error: problem.message,
+        meta: { model: MODEL, retries, durationMs: Date.now() - startTime },
       };
     }
   }
 
-  // Should never reach here, but TypeScript needs it
   return {
     success: false,
     data: null,
     error: 'Maximum retries exceeded',
     meta: { model: MODEL, retries, durationMs: Date.now() - startTime },
   };
-}
-
-/**
- * Sanitize error messages to avoid leaking internal details to the client.
- */
-function sanitizeErrorMessage(message: string): string {
-  if (message.includes('API key')) return 'AI service configuration error. Please contact support.';
-  if (message.includes('quota') || message.includes('rate limit')) return 'AI service is busy. Please try again in a moment.';
-  if (message.includes('timeout')) return 'Request took too long. Please try again.';
-  if (message.includes('Empty response')) return 'AI could not generate a response. Please rephrase your query.';
-  if (message.includes('not configured')) return message;
-  return 'An unexpected error occurred. Please try again.';
 }
