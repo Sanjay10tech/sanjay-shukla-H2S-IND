@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { TravelTools } from './travel-tools';
 import { motion } from 'framer-motion';
 import type { Variants } from 'framer-motion';
 import {
@@ -84,7 +85,7 @@ const features = [
 
 export default function ExplorePage() {
   return (
-    <section className="py-16 sm:py-24">
+    <section className="py-10 sm:py-14">
       <Container>
         <motion.div
           initial="hidden"
@@ -110,9 +111,10 @@ export default function ExplorePage() {
             variants={fadeUp}
             className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground"
           >
-            Choose a tool below to dive deep into any culture with the power of AI.
+            Listen to a local story, estimate your costs or identify a landmark.
           </motion.p>
         </motion.div>
+        <TravelTools />
 
         <motion.div
           initial="hidden"
