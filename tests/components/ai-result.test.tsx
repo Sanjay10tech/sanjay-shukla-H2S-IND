@@ -6,7 +6,8 @@ import { AIResult } from '@/components/ai/ai-result';
 const writeTextMock = vi.fn().mockResolvedValue(undefined);
 
 describe('AIResult Component', () => {
-  const mockContent = '## Trip Plan\n\nThis is a test response about Jaipur.\n\n### Day 1\n- Visit Amber Fort';
+  const mockContent =
+    '## Trip Plan\n\nThis is a test response about Jaipur.\n\n### Day 1\n- Visit Amber Fort';
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -17,7 +18,7 @@ describe('AIResult Component', () => {
 
   it('renders AI response content', () => {
     render(<AIResult content={mockContent} />);
-    expect(screen.getByText(/AI Response/)).toBeInTheDocument();
+    expect(screen.getByText(/CultureLens insight/)).toBeInTheDocument();
   });
 
   it('renders copy button', () => {

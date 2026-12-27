@@ -123,7 +123,7 @@ export default function DashboardPage() {
   const stats = [
     { label: 'Saved Trips', value: savedTrips.length, icon: Map, color: 'text-blue-600', bg: 'bg-blue-500/10' },
     { label: 'Favorites', value: favorites.length, icon: Heart, color: 'text-rose-600', bg: 'bg-rose-500/10' },
-    { label: 'Total Journeys', value: history.length, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-500/10' },
+    { label: 'Recent Journeys', value: history.length, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-500/10' },
     { label: 'DNA Reports', value: dnaReports.length, icon: Dna, color: 'text-violet-600', bg: 'bg-violet-500/10' },
     { label: 'Destinations', value: uniqueDestinations, icon: MapPin, color: 'text-amber-600', bg: 'bg-amber-500/10' },
     { label: 'This Month', value: thisMonthJourneys, icon: CalendarDays, color: 'text-sky-600', bg: 'bg-sky-500/10' },
@@ -138,8 +138,8 @@ export default function DashboardPage() {
   ];
 
   return (
-    <section className="py-8 sm:py-12">
-      <Container className="max-w-6xl">
+    <section className="page-wrap">
+      <Container className="max-w-[1320px]">
         {/* Header */}
         <motion.div
           initial="hidden"
@@ -151,10 +151,10 @@ export default function DashboardPage() {
               <User className="h-7 w-7" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              <div><span className="eyebrow">Your travel shelf</span><h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 Welcome back, {user.user_metadata?.full_name?.split(' ')[0] || 'Explorer'}
               </h1>
-              <p className="text-sm text-muted-foreground">{user.email}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{user.email}</p></div>
             </div>
           </motion.div>
           <motion.div custom={1} variants={fadeUp} className="flex gap-2">
@@ -196,25 +196,27 @@ export default function DashboardPage() {
         </motion.div>
 
         {/* Tab Navigation */}
-        <div className="mt-8 flex gap-1 overflow-x-auto rounded-2xl border border-border/50 bg-muted/30 p-1.5">
+        <div className="mt-8 grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <nav aria-label="Your dashboard sections" className="flex gap-1 overflow-x-auto rounded-2xl border border-primary/10 bg-white p-1.5 lg:mt-0 lg:flex-col lg:gap-1 lg:self-start lg:p-2">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-medium transition-all ${
+              aria-pressed={activeTab === tab.id}
+              className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
                 activeTab === tab.id
-                  ? 'bg-background text-foreground shadow-sm'
+                  ? 'bg-[#e8f0eb] text-primary shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <tab.icon className="h-4 w-4" />
-              <span className="hidden sm:inline">{tab.label}</span>
+              <span>{tab.label}</span>
             </button>
           ))}
-        </div>
+        </nav>
 
         {/* Tab Content */}
-        <div className="mt-6 min-h-[400px]">
+        <div className="min-h-[400px]">
           {isLoadingData ? (
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -532,7 +534,7 @@ export default function DashboardPage() {
               )}
             </>
           )}
-        </div>
+        </div></div>
       </Container>
     </section>
   );

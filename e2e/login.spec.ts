@@ -1,61 +1,66 @@
 import { test, expect } from '@playwright/test';
+import { waitForHydration } from './helpers';
 
-test.describe('Login Page', () => {
+test.describe('Login page', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/auth/login');
+    await waitForHydration(page, '#email');
   });
 
-  test('renders login form', async ({ page }) => {
-    await expect(page.getByText('Welcome Back')).toBeVisible();
-    await expect(page.getByLabel('Email')).toBeVisible();
-    await expect(page.getByLabel('Password')).toBeVisible();
-    await expect(page.getByRole('button', { name: /sign in/i })).toBeVisible();
+  test('renders the sign-in form', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
+    await expect(page.getByLabel('Email address')).toBeVisible();
+    await expect(page.locator('#password')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^sign in/i })).toBeVisible();
   });
 
-  test('has Google OAuth button', async ({ page }) => {
-    await expect(page.getByRole('button', { name: /google/i })).toBeVisible();
+  test('shows and hides the password', async ({ page }) => {
+    const password = page.locator('#password');
+    await password.fill('journey123');
+    await expect(password).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Show password' }).click();
+    await expect(password).toHaveAttribute('type', 'text');
+    await page.getByRole('button', { name: 'Hide password' }).click();
+    await expect(password).toHaveAttribute('type', 'password');
   });
 
-  test('has link to sign up', async ({ page }) => {
-    await expect(page.getByRole('link', { name: /sign up/i })).toBeVisible();
+  test('provides Google OAuth and password recovery', async ({ page }) => {
+    await expect(page.getByRole('button', { name: /continue with google/i })).toBeVisible();
+    await page.getByRole('link', { name: 'Forgot password?' }).click();
+    await expect(page).toHaveURL('/auth/forgot-password');
+    await expect(page.getByRole('heading', { name: 'Reset your password.' })).toBeVisible();
   });
 
-  test('navigates to signup page', async ({ page }) => {
-    await page.getByRole('link', { name: /sign up/i }).click();
+  test('navigates between sign-in and sign-up', async ({ page }) => {
+    await page.getByRole('link', { name: /create an account/i }).click();
     await expect(page).toHaveURL('/auth/signup');
-  });
-
-  test('shows validation for empty form', async ({ page }) => {
-    // HTML5 validation prevents submission
-    const emailInput = page.getByLabel('Email');
-    await expect(emailInput).toHaveAttribute('required', '');
+    await expect(page.getByRole('heading', { name: 'Create your account.' })).toBeVisible();
   });
 
   test('email input accepts email format', async ({ page }) => {
-    await page.getByLabel('Email').fill('test@example.com');
-    await page.getByLabel('Password').fill('password123');
-    await expect(page.getByLabel('Email')).toHaveValue('test@example.com');
+    await page.getByLabel('Email address').fill('traveler@example.com');
+    await page.locator('#password').fill('password123');
+    await expect(page.getByLabel('Email address')).toHaveValue('traveler@example.com');
   });
 });
 
-test.describe('Signup Page', () => {
+test.describe('Signup page', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/auth/signup');
+    await waitForHydration(page, '#fullName');
   });
 
-  test('renders signup form', async ({ page }) => {
-    await expect(page.getByText('Create Account')).toBeVisible();
-    await expect(page.getByLabel('Full Name')).toBeVisible();
-    await expect(page.getByLabel('Email')).toBeVisible();
-    await expect(page.getByLabel('Password')).toBeVisible();
+  test('renders the account form and password guidance', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: 'Create your account.' })).toBeVisible();
+    await expect(page.getByLabel('Your name')).toBeVisible();
+    await expect(page.getByLabel('Email address')).toBeVisible();
+    await expect(page.locator('#signup-password')).toBeVisible();
     await expect(page.getByRole('button', { name: /create account/i })).toBeVisible();
+    await expect(page.getByText('Password strength')).toBeVisible();
   });
 
-  test('has link to login', async ({ page }) => {
-    await expect(page.getByRole('link', { name: /sign in/i })).toBeVisible();
-  });
-
-  test('password shows minimum length hint', async ({ page }) => {
-    await expect(page.getByText('Minimum 6 characters')).toBeVisible();
+  test('links back to sign-in', async ({ page }) => {
+    await page.locator('#main-content').getByRole('link', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL('/auth/login');
   });
 });

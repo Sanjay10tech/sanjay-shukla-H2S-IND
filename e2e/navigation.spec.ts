@@ -1,49 +1,67 @@
 import { test, expect } from '@playwright/test';
+import { waitForHydration } from './helpers';
 
 test.describe('Navigation', () => {
-  test('navbar has all main links', async ({ page }) => {
+  test('navbar exposes the discovery routes', async ({ page }) => {
     await page.goto('/');
-    const nav = page.locator('nav');
-    await expect(nav.getByRole('link', { name: 'Home' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Explore' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'About' })).toBeVisible();
+    const mobile = (page.viewportSize()?.width ?? 1280) < 768;
+    if (mobile) {
+      await waitForHydration(page, '#destination-search');
+      await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    }
+    const navigation = mobile
+      ? page.locator('header')
+      : page.locator('nav[aria-label="Main navigation"]');
+    await expect(navigation.getByRole('link', { name: 'Discover' })).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Cultural map' })).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Our approach' })).toBeVisible();
   });
 
-  test('navigates to Explore page', async ({ page }) => {
+  test('navigates to Explore', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Explore' }).first().click();
+    if ((page.viewportSize()?.width ?? 1280) < 768) {
+      await waitForHydration(page, '#destination-search');
+      await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    }
+    const navigation = page.locator('header');
+    await navigation.getByRole('link', { name: 'Discover' }).last().click();
     await expect(page).toHaveURL('/explore');
-    await expect(page.getByText('Explore Cultures Your Way')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Find your way into the story/i })
+    ).toBeVisible();
   });
 
-  test('navigates to About page', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('link', { name: 'About' }).first().click();
-    await expect(page).toHaveURL('/about');
-    await expect(page.getByText('About CultureLens AI')).toBeVisible();
-  });
-
-  test('navigates to Contact page', async ({ page }) => {
+  test('navigates to About and Contact', async ({ page }) => {
+    await page.goto('/about');
+    await expect(page.getByRole('heading', { name: /Travel gets richer/i })).toBeVisible();
     await page.goto('/contact');
-    await expect(page.getByText('Contact Us')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Good journeys begin with a good conversation/i })
+    ).toBeVisible();
   });
 
-  test('shows 404 for invalid routes', async ({ page }) => {
+  test('privacy and terms pages are reachable', async ({ page }) => {
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', { name: 'Privacy at CultureLens AI' })).toBeVisible();
+    await page.goto('/terms');
+    await expect(page.getByRole('heading', { name: 'Terms of use' })).toBeVisible();
+  });
+
+  test('shows the designed 404 state', async ({ page }) => {
     await page.goto('/nonexistent-page');
     await expect(page.getByText('404')).toBeVisible();
     await expect(page.getByText('Lost in Translation')).toBeVisible();
   });
 
-  test('skip to main content link works on keyboard focus', async ({ page }) => {
+  test('skip link receives keyboard focus', async ({ page }) => {
     await page.goto('/');
     await page.keyboard.press('Tab');
-    const skipLink = page.locator('.skip-link');
-    await expect(skipLink).toBeFocused();
+    await expect(page.locator('.skip-link')).toBeFocused();
   });
 
-  test('logo links to home', async ({ page }) => {
+  test('brand links home', async ({ page }) => {
     await page.goto('/explore');
-    await page.locator('header a').first().click();
+    await page.getByRole('link', { name: 'CultureLens AI home' }).click();
     await expect(page).toHaveURL('/');
   });
 });

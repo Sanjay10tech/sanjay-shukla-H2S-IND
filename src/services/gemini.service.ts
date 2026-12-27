@@ -48,17 +48,20 @@ const MAX_PROMPT_LENGTH = 10000;
 
 // --- Service ---
 
-function getClient(): GoogleGenAI {
+function getClient(timeoutMs: number): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
 
   if (!apiKey || /^your_gemini_api_key(_here)?$/i.test(apiKey)) {
     throw new Error(
       'GEMINI_API_KEY is not configured. Add it to your .env.local file. ' +
-      'Get one from https://aistudio.google.com/apikey'
+        'Get one from https://aistudio.google.com/apikey'
     );
   }
 
-  return new GoogleGenAI({ apiKey });
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { apiVersion: 'v1beta', timeout: timeoutMs },
+  });
 }
 
 /**
@@ -80,7 +83,10 @@ export function validateInput(input: string): { valid: boolean; error?: string }
   }
 
   if (trimmed.length > MAX_PROMPT_LENGTH) {
-    return { valid: false, error: `Input exceeds maximum length of ${MAX_PROMPT_LENGTH} characters.` };
+    return {
+      valid: false,
+      error: `Input exceeds maximum length of ${MAX_PROMPT_LENGTH} characters.`,
+    };
   }
 
   return { valid: true };
@@ -103,8 +109,14 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
     }, ms);
 
     promise
-      .then((result) => { clearTimeout(timer); resolve(result); })
-      .catch((err) => { clearTimeout(timer); reject(err); });
+      .then((result) => {
+        clearTimeout(timer);
+        resolve(result);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
   });
 }
 
@@ -114,6 +126,7 @@ function failure(error: unknown) {
   const status = Number(info?.status) || 0;
   const msg = String(info?.message ?? '').toLowerCase();
   const cause = String(info?.cause?.code ?? '').toLowerCase();
+  const diagnostic = `${msg} ${cause}`;
   const issue = (message: string, retry = false) => ({ message, retry, status });
   if (msg.includes('gemini_api_key is not configured')) {
     return issue('Gemini is not configured. Set GEMINI_API_KEY on the server and restart it.');
@@ -121,7 +134,7 @@ function failure(error: unknown) {
   if (status === 429 || /quota|resource_exhausted|rate limit/.test(msg)) {
     return issue('Gemini quota or rate limit reached. Check usage in Google AI Studio.');
   }
-  if (status === 401 || /api[ _-]?key|unauthenticated/.test(msg)) {
+  if (status === 401 || /api[ _-]?key|unauthenticated|api_key_invalid|key not valid/.test(msg)) {
     return issue('Gemini rejected the API key. Check GEMINI_API_KEY and restart the server.');
   }
   if (status === 403 || /permission_denied|access denied/.test(msg)) {
@@ -131,9 +144,13 @@ function failure(error: unknown) {
     return issue('Gemini model unavailable. Check GEMINI_MODEL in the server settings.');
   }
   if (/timed out|timeout|deadline_exceeded/.test(msg) || status === 504) {
-    return issue('Gemini took too long to respond. Please try again.');
+    return issue('Gemini took too long to respond. Please try again.', true);
   }
-  if (/fetch failed|network|econnreset|enotfound|etimedout/.test(msg + ' ' + cause)) {
+  if (
+    /fetch failed|network|econnreset|econnrefused|ehostunreach|enetworkunreach|enotfound|etimedout|eacces|socket|tls/.test(
+      diagnostic
+    )
+  ) {
     return issue('Server cannot reach Gemini. Check network connectivity.', true);
   }
   if (status >= 500 || /unavailable|service overloaded/.test(msg)) {
@@ -146,6 +163,16 @@ function failure(error: unknown) {
     return issue('Gemini returned no text. Please rephrase your query.');
   }
   return issue('Gemini request failed. Check the server configuration and try again.');
+}
+
+/** Safe, provider-independent message for other server-side Gemini callers. */
+export function geminiErrorMessage(error: unknown): string {
+  return failure(error).message;
+}
+
+/** Only transient provider or transport failures should be retried. */
+export function isRetryableGeminiError(error: unknown): boolean {
+  return failure(error).retry;
 }
 
 /**
@@ -175,7 +202,7 @@ export async function generateContent(options: GenerateOptions): Promise<GeminiR
 
   while (retries <= maxRetries) {
     try {
-      const client = getClient();
+      const client = getClient(timeoutMs);
 
       const result = await withTimeout(
         client.models.generateContent({

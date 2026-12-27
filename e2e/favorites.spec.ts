@@ -1,31 +1,32 @@
 import { test, expect } from '@playwright/test';
+import { waitForHydration } from './helpers';
 
 test.describe('Favorites Flow', () => {
   test('explore page shows all feature cards', async ({ page }) => {
     await page.goto('/explore');
-    await expect(page.getByText('AI Trip Planner')).toBeVisible();
-    await expect(page.getByText('Cultural DNA Report')).toBeVisible();
-    await expect(page.getByText('Heritage Stories')).toBeVisible();
-    await expect(page.getByText('Hidden Gems')).toBeVisible();
-    await expect(page.getByText('Food Trail')).toBeVisible();
-    await expect(page.getByText('Cultural Etiquette')).toBeVisible();
-    await expect(page.getByText('Cultural Map Explorer')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Explore by place' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Voice Tour' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Budget Planner' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Heritage Scanner' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Build an itinerary/ })).toBeVisible();
   });
 
   test('feature cards link to correct pages', async ({ page }) => {
     await page.goto('/explore');
-    await page.getByText('AI Trip Planner').click();
-    await expect(page).toHaveURL('/explore/trip-planner');
+    await page.getByRole('link', { name: 'Open story' }).first().click();
+    await expect(page).toHaveURL(/\/explore\/heritage-story\?q=Jaipur/);
   });
 
   test('cultural DNA page has form with submit', async ({ page }) => {
     await page.goto('/explore/cultural-dna');
-    await page.getByLabel(/culture/i).fill('Indian');
+    await waitForHydration(page, '#culture');
+    await page.getByRole('textbox', { name: 'Culture or Region *' }).pressSequentially('Indian');
     await expect(page.getByRole('button', { name: /generate dna report/i })).toBeVisible();
   });
 
   test('download button appears after AI generation', async ({ page }) => {
     await page.goto('/explore/cultural-dna');
+    await waitForHydration(page, '#culture');
 
     await page.route('**/api/ai/cultural-dna', async (route) => {
       await route.fulfill({
@@ -37,10 +38,10 @@ test.describe('Favorites Flow', () => {
       });
     });
 
-    await page.getByLabel(/culture/i).fill('Indian');
+    await page.getByRole('textbox', { name: 'Culture or Region *' }).pressSequentially('Indian');
     await page.getByRole('button', { name: /generate dna report/i }).click();
 
-    await expect(page.getByText('AI Response')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('CultureLens insight')).toBeVisible({ timeout: 10000 });
     await expect(page.getByRole('button', { name: /download/i })).toBeVisible();
   });
 });

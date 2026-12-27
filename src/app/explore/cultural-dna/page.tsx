@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Dna, Send } from 'lucide-react';
 import { Container } from '@/components/ui/container';
@@ -13,6 +13,11 @@ export default function CulturalDNAPage() {
   const [aspects, setAspects] = useState('');
   const { result, isLoading, error, execute, reset } = useAIRequest();
 
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search).get('q');
+    if (query) setCulture(query);
+  }, []);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!culture.trim()) return;
@@ -20,15 +25,15 @@ export default function CulturalDNAPage() {
   };
 
   return (
-    <section className="py-12 sm:py-16">
+    <section className="page-wrap">
       <Container className="max-w-4xl">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center"
         >
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-500/10">
-            <Dna className="h-7 w-7 text-violet-600" />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e8f0eb]">
+            <Dna className="h-7 w-7 text-primary" />
           </div>
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Cultural DNA Report
@@ -44,7 +49,7 @@ export default function CulturalDNAPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
             onSubmit={handleSubmit}
-            className="mt-10 space-y-5 rounded-2xl border border-border/60 bg-card p-6 sm:p-8"
+            className="mt-10 space-y-5 rounded-[26px] border border-primary/10 bg-white p-6 shadow-[0_18px_50px_rgb(7_26_23_/_5%)] sm:p-8"
           >
             <div>
               <label htmlFor="culture" className="block text-sm font-medium text-foreground">

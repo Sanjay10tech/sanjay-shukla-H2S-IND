@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { MotionConfig } from 'framer-motion';
 import './globals.css';
 import { siteConfig } from '@/lib/constants';
 import { Providers } from '@/providers';
@@ -7,16 +7,10 @@ import { Navbar } from '@/components/layout/navbar';
 import { Footer } from '@/components/layout/footer';
 import { ToastProvider } from '@/components/ui/toast-provider';
 
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-inter',
-});
-
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0a0a0b' },
+    { media: '(prefers-color-scheme: light)', color: '#FAFAF8' },
+    { media: '(prefers-color-scheme: dark)', color: '#071A17' },
   ],
   width: 'device-width',
   initialScale: 1,
@@ -82,20 +76,22 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} font-sans`}>
-        <Providers>
-          <a href="#main-content" className="skip-link">
-            Skip to main content
-          </a>
-          <div className="relative flex min-h-screen flex-col">
-            <Navbar />
-            <main id="main-content" className="flex-1" role="main">
-              {children}
-            </main>
-            <Footer />
-          </div>
-          <ToastProvider />
-        </Providers>
+      <body className="font-sans">
+        <MotionConfig reducedMotion="user">
+          <Providers>
+            <a href="#main-content" className="skip-link">
+              Skip to main content
+            </a>
+            <div className="relative flex min-h-screen flex-col">
+              <Navbar />
+              <main id="main-content" className="flex-1" role="main">
+                {children}
+              </main>
+              <Footer />
+            </div>
+            <ToastProvider />
+          </Providers>
+        </MotionConfig>
       </body>
     </html>
   );

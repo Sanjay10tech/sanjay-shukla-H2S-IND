@@ -9,8 +9,14 @@ interface AuthContextType {
   isLoading: boolean;
   isConfigured: boolean;
   signInWithEmail: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUpWithEmail: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
+  signUpWithEmail: (
+    email: string,
+    password: string,
+    fullName: string
+  ) => Promise<{ error: string | null }>;
   signInWithGoogle: () => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<{ error: string | null }>;
+  updatePassword: (password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -42,17 +48,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { createClient } = await import('@/lib/supabase/client');
         const supabase = createClient();
 
-        const { data: { session } } = await supabase.auth.getSession();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
         setSession(session);
         setUser(session?.user ?? null);
 
-        const { data: { subscription: sub } } = supabase.auth.onAuthStateChange(
-          (_event, session) => {
-            setSession(session);
-            setUser(session?.user ?? null);
-            setIsLoading(false);
-          }
-        );
+        const {
+          data: { subscription: sub },
+        } = supabase.auth.onAuthStateChange((_event, session) => {
+          setSession(session);
+          setUser(session?.user ?? null);
+          setIsLoading(false);
+        });
         subscription = sub;
       } catch {
         // Supabase not configured
@@ -68,33 +76,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [configured]);
 
-  const signInWithEmail = useCallback(async (email: string, password: string) => {
-    if (!configured) return { error: 'Supabase is not configured' };
-    try {
-      const { createClient } = await import('@/lib/supabase/client');
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      return { error: error?.message ?? null };
-    } catch (err) {
-      return { error: err instanceof Error ? err.message : 'Sign in failed' };
-    }
-  }, [configured]);
+  const signInWithEmail = useCallback(
+    async (email: string, password: string) => {
+      if (!configured) return { error: 'Supabase is not configured' };
+      try {
+        const { createClient } = await import('@/lib/supabase/client');
+        const supabase = createClient();
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        return { error: error?.message ?? null };
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'Sign in failed' };
+      }
+    },
+    [configured]
+  );
 
-  const signUpWithEmail = useCallback(async (email: string, password: string, fullName: string) => {
-    if (!configured) return { error: 'Supabase is not configured' };
-    try {
-      const { createClient } = await import('@/lib/supabase/client');
-      const supabase = createClient();
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { full_name: fullName } },
-      });
-      return { error: error?.message ?? null };
-    } catch (err) {
-      return { error: err instanceof Error ? err.message : 'Sign up failed' };
-    }
-  }, [configured]);
+  const signUpWithEmail = useCallback(
+    async (email: string, password: string, fullName: string) => {
+      if (!configured) return { error: 'Supabase is not configured' };
+      try {
+        const { createClient } = await import('@/lib/supabase/client');
+        const supabase = createClient();
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName } },
+        });
+        return { error: error?.message ?? null };
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'Sign up failed' };
+      }
+    },
+    [configured]
+  );
 
   const signInWithGoogle = useCallback(async () => {
     if (!configured) return;
@@ -109,6 +123,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Silently fail
     }
   }, [configured]);
+
+  const sendPasswordReset = useCallback(
+    async (email: string) => {
+      if (!configured) return { error: 'Supabase is not configured' };
+      try {
+        const { createClient } = await import('@/lib/supabase/client');
+        const supabase = createClient();
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/auth/callback?next=/auth/reset-password`,
+        });
+        return { error: error?.message ?? null };
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'Could not send reset email' };
+      }
+    },
+    [configured]
+  );
+
+  const updatePassword = useCallback(
+    async (password: string) => {
+      if (!configured) return { error: 'Supabase is not configured' };
+      try {
+        const { createClient } = await import('@/lib/supabase/client');
+        const supabase = createClient();
+        const { error } = await supabase.auth.updateUser({ password });
+        return { error: error?.message ?? null };
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'Could not update password' };
+      }
+    },
+    [configured]
+  );
 
   const signOut = useCallback(async () => {
     if (!configured) return;
@@ -131,6 +177,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithEmail,
         signUpWithEmail,
         signInWithGoogle,
+        sendPasswordReset,
+        updatePassword,
         signOut,
       }}
     >

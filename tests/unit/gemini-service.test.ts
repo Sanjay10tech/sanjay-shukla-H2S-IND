@@ -59,7 +59,7 @@ describe('generateContent', () => {
     expect(result.success).toBe(true);
     expect(result.data).toContain('Mocked AI response');
     expect(result.error).toBeNull();
-    expect(result.meta.model).toBe('gemini-2.5-flash');
+    expect(result.meta.model).toBe('gemini-3.5-flash-lite');
     expect(result.meta.durationMs).toBeGreaterThanOrEqual(0);
   });
 

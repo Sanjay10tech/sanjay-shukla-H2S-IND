@@ -1,7 +1,7 @@
 export const siteConfig = {
   name: 'CultureLens AI',
   description:
-    'Explore and understand cultures around the world through the power of AI. Bridging gaps, building understanding.',
+    'Discover the living stories, local flavours and traditions that make every destination memorable. CultureLens AI helps you travel with more context.',
   url: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
   ogImage: '/og-image.png',
   links: {

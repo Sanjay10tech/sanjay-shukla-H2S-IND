@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { waitForHydration } from './helpers';
 
 test.describe('Error Handling', () => {
   test('404 page renders for unknown routes', async ({ page }) => {
@@ -14,6 +15,7 @@ test.describe('Error Handling', () => {
 
   test('API error shows user-friendly message', async ({ page }) => {
     await page.goto('/explore/hidden-gems');
+    await waitForHydration(page, '#location');
 
     await page.route('**/api/ai/hidden-gems', async (route) => {
       await route.fulfill({
@@ -25,12 +27,15 @@ test.describe('Error Handling', () => {
     await page.getByLabel(/location/i).fill('Jaipur');
     await page.getByRole('button', { name: /discover/i }).click();
 
-    await expect(page.getByText(/something went wrong|try again/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible({
+      timeout: 10000,
+    });
     await expect(page.getByRole('button', { name: /try again/i })).toBeVisible();
   });
 
   test('retry button resets the form', async ({ page }) => {
     await page.goto('/explore/hidden-gems');
+    await waitForHydration(page, '#location');
 
     await page.route('**/api/ai/hidden-gems', async (route) => {
       await route.fulfill({
@@ -51,6 +56,7 @@ test.describe('Error Handling', () => {
 
   test('network timeout shows error', async ({ page }) => {
     await page.goto('/explore/food-trail');
+    await waitForHydration(page, '#location');
 
     await page.route('**/api/ai/food-trail', async (route) => {
       await new Promise((r) => setTimeout(r, 15000));
