@@ -12,6 +12,8 @@ import { useAuth } from '@/providers/auth-provider';
 const links = [
   { href: '/explore', label: 'Discover' },
   { href: '/explore/map', label: 'Cultural map' },
+  { href: '/explore/hidden-gems', label: 'Hidden gems' },
+  { href: '/explore/local-artisans', label: 'Local artisans' },
   { href: '/about', label: 'Our approach' },
 ];
 

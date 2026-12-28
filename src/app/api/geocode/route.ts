@@ -23,13 +23,14 @@ export async function GET(request: NextRequest) {
       `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`,
       {
         headers: {
-          'User-Agent': 'CultureLensAI/1.0 (culturelens-ai@example.com)',
+          'User-Agent': 'CultureLensAI/1.0 (+https://github.com/Sanjay10tech/sanjay-shukla-H2S-IND)',
         },
       }
     );
 
     if (!response.ok) {
-      throw new Error(`Nominatim responded with ${response.status}`);
+      console.error(`[Geocode Error]: Nominatim responded with ${response.status}`);
+      return NextResponse.json({ error: 'Location search is temporarily unavailable. Please try again.' }, { status: 502 });
     }
 
     const data: NominatimResult[] = await response.json();
@@ -45,6 +46,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('[Geocode Error]:', error);
-    return NextResponse.json({ error: 'Geocoding failed' }, { status: 500 });
+    return NextResponse.json({ error: 'Location search is temporarily unavailable. Please try again.' }, { status: 502 });
   }
 }

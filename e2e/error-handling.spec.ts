@@ -25,7 +25,7 @@ test.describe('Error Handling', () => {
     });
 
     await page.getByLabel(/location/i).fill('Jaipur');
-    await page.getByRole('button', { name: /discover/i }).click();
+    await page.getByRole('button', { name: 'Discover', exact: true }).click();
 
     await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible({
       timeout: 10000,
@@ -45,7 +45,7 @@ test.describe('Error Handling', () => {
     });
 
     await page.getByLabel(/location/i).fill('Delhi');
-    await page.getByRole('button', { name: /discover/i }).click();
+    await page.getByRole('button', { name: 'Discover', exact: true }).click();
 
     await expect(page.getByRole('button', { name: /try again/i })).toBeVisible({ timeout: 10000 });
     await page.getByRole('button', { name: /try again/i }).click();

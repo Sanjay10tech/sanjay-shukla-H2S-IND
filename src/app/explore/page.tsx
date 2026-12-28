@@ -181,6 +181,8 @@ export default function ExplorePage() {
                 <Map size={16} className="mr-2" /> Open cultural map
               </Button>
             </Link>
+            <Link href="/explore/hidden-gems" className="inline-flex h-12 items-center justify-center rounded-full border border-primary/15 bg-white px-5 text-sm font-bold text-primary hover:bg-secondary">Hidden gems</Link>
+            <Link href="/explore/local-artisans" className="inline-flex h-12 items-center justify-center rounded-full bg-primary px-5 text-sm font-bold text-white hover:bg-primary/90">Local artisans</Link>
           </div>
         </Container>
       </section>

@@ -9,6 +9,7 @@ const groups = [
       { href: '/explore', label: 'Explore India' },
       { href: '/explore/map', label: 'Cultural map' },
       { href: '/explore/hidden-gems', label: 'Hidden gems' },
+      { href: '/explore/local-artisans', label: 'Local artisans' },
       { href: '/explore/food-trail', label: 'Food trails' },
     ],
   },
